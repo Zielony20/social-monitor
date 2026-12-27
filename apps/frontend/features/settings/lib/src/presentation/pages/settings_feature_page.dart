@@ -8,6 +8,8 @@ import '../../domain/entities/diagnostic_snapshot.dart';
 import '../../domain/entities/workspace_settings.dart';
 import '../../domain/value_objects/digest_frequency.dart';
 import '../../domain/value_objects/telemetry_consent_state.dart';
+import '../../application/contracts/ai_providers_catalog.dart';
+import '../components/ai_providers_panel.dart';
 import '../components/summary_preference_panel.dart';
 import '../stores/summary_preference_store.dart';
 import '../stores/workspace_settings_store.dart';
@@ -20,6 +22,7 @@ class SettingsFeaturePage extends StatefulWidget {
     this.autoload = true,
     this.themeMode,
     this.onThemeModeChanged,
+    this.aiProvidersClient,
   });
 
   final WorkspaceSettingsStore store;
@@ -27,6 +30,7 @@ class SettingsFeaturePage extends StatefulWidget {
   final bool autoload;
   final ThemeMode? themeMode;
   final ValueChanged<ThemeMode>? onThemeModeChanged;
+  final AiProvidersCatalog? aiProvidersClient;
 
   @override
   State<SettingsFeaturePage> createState() => _SettingsFeaturePageState();
@@ -66,6 +70,7 @@ class _SettingsFeaturePageState extends State<SettingsFeaturePage> {
                     summaryPreferenceStore: widget.summaryPreferenceStore,
                     themeMode: widget.themeMode,
                     onThemeModeChanged: widget.onThemeModeChanged,
+                    aiProvidersClient: widget.aiProvidersClient,
                   ),
                 ),
               ),
@@ -83,12 +88,14 @@ class _SettingsBody extends StatelessWidget {
     required this.summaryPreferenceStore,
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.aiProvidersClient,
   });
 
   final WorkspaceSettingsStore store;
   final SummaryPreferenceStore summaryPreferenceStore;
   final ThemeMode? themeMode;
   final ValueChanged<ThemeMode>? onThemeModeChanged;
+  final AiProvidersCatalog? aiProvidersClient;
 
   @override
   Widget build(BuildContext context) {
@@ -128,6 +135,7 @@ class _SettingsBody extends StatelessWidget {
         settings: readySettings,
         themeMode: themeMode,
         onThemeModeChanged: onThemeModeChanged,
+        aiProvidersClient: aiProvidersClient,
       ),
       _ => const AppInlineProblem(
         title: 'Settings unavailable',
@@ -145,6 +153,7 @@ class _ReadySettings extends StatelessWidget {
     required this.settings,
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.aiProvidersClient,
   });
 
   final WorkspaceSettingsStore store;
@@ -152,6 +161,7 @@ class _ReadySettings extends StatelessWidget {
   final WorkspaceSettings settings;
   final ThemeMode? themeMode;
   final ValueChanged<ThemeMode>? onThemeModeChanged;
+  final AiProvidersCatalog? aiProvidersClient;
 
   @override
   Widget build(BuildContext context) {
@@ -181,6 +191,10 @@ class _ReadySettings extends StatelessWidget {
         ],
         SummaryPreferencePanel(store: summaryPreferenceStore),
         const SizedBox(height: AppSpacing.md),
+        if (aiProvidersClient != null) ...[
+          AiProvidersPanel(client: aiProvidersClient!),
+          const SizedBox(height: AppSpacing.md),
+        ],
         const AppInlineProblem(
           title: 'Support-safe diagnostics',
           message:

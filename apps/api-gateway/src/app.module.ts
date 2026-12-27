@@ -15,6 +15,7 @@ import { SystemClock, type Clock } from '@social-monitor/shared-kernel';
 import { SummaryRestModule } from '@social-monitor/summary/interfaces/rest/summary-rest.module';
 import { SubscriptionsRestModule } from '@social-monitor/subscriptions/interfaces/rest/subscriptions-rest.module';
 
+import { AiProvidersController } from './ai-providers.controller';
 import { AppBootstrapController } from './app-bootstrap.controller';
 import {
   APP_BOOTSTRAP_REFRESH_SCHEDULER,
@@ -66,7 +67,7 @@ import { SocialResearchApiModule } from './social-research-api.module';
     IdentityRestModule,
     SocialResearchApiModule,
   ],
-  controllers: [AppBootstrapController, HealthController],
+  controllers: [AppBootstrapController, AiProvidersController, HealthController],
   providers: [
     ApiGatewayHealthReporter,
     AppBootstrapReaderSummaryQuery,

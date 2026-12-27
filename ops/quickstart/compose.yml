@@ -84,10 +84,14 @@ services:
 
   api:
     <<: *backend
+    user: "${SELFHOST_UID:?Run start.sh}:${SELFHOST_GID:?Run start.sh}"
     environment:
       <<: *pool
       SERVICE: api
       POSTGRES_RUNTIME_PROCESS: api-gateway
+      AI_PROVIDERS_ENV_FILE: /run/selfhost-scoring/scoring.env
+    volumes:
+      - ${SELFHOST_STATE_DIR}/scoring.env:/run/selfhost-scoring/scoring.env
     depends_on:
       seed-workspace:
         condition: service_completed_successfully

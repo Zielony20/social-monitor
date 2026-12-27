@@ -40,6 +40,19 @@ final class GeneratedApiRuntime {
   final SocialMonitorRestClient rest;
   final GeneratedApiClient client;
 
+  Future<Map<String, Object?>> getJsonMap(String path) async {
+    final response = await _dio.get<Map<String, Object?>>(path);
+    return response.data ?? const <String, Object?>{};
+  }
+
+  Future<Map<String, Object?>> putJsonMap(
+    String path,
+    Map<String, Object?> body,
+  ) async {
+    final response = await _dio.put<Map<String, Object?>>(path, data: body);
+    return response.data ?? const <String, Object?>{};
+  }
+
   void close({bool force = false}) {
     _dio.close(force: force);
   }

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:modularity_flutter/modularity_flutter.dart';
 
+import '../../application/contracts/ai_providers_catalog.dart';
 import '../pages/settings_feature_page.dart';
 import '../stores/summary_preference_store.dart';
 import '../stores/workspace_settings_store.dart';
+import 'settings_feature_module.dart';
 
 class SettingsFeatureModuleHost extends StatefulWidget {
   const SettingsFeatureModuleHost({
@@ -23,6 +25,7 @@ class SettingsFeatureModuleHost extends StatefulWidget {
 class _SettingsFeatureModuleHostState extends State<SettingsFeatureModuleHost> {
   WorkspaceSettingsStore? _store;
   SummaryPreferenceStore? _summaryPreferenceStore;
+  AiProvidersCatalog? _aiProvidersClient;
 
   @override
   void didChangeDependencies() {
@@ -33,6 +36,9 @@ class _SettingsFeatureModuleHostState extends State<SettingsFeatureModuleHost> {
     final binder = ModuleProvider.of(context, listen: false);
     _store = binder.get<WorkspaceSettingsStore>();
     _summaryPreferenceStore = binder.get<SummaryPreferenceStore>();
+    if (binder.get<SettingsFeatureModule>().useRuntimeSettings) {
+      _aiProvidersClient = binder.get<AiProvidersCatalog>();
+    }
   }
 
   @override
@@ -54,6 +60,7 @@ class _SettingsFeatureModuleHostState extends State<SettingsFeatureModuleHost> {
       summaryPreferenceStore: summaryPreferenceStore,
       themeMode: widget.themeMode,
       onThemeModeChanged: widget.onThemeModeChanged,
+      aiProvidersClient: _aiProvidersClient,
     );
   }
 }

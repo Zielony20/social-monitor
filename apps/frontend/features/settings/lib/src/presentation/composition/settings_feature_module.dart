@@ -1,12 +1,14 @@
 import 'package:modularity_flutter/modularity_flutter.dart';
 import 'package:social_monitor_shared_kernel/social_monitor_shared_kernel.dart';
 
+import '../../application/contracts/ai_providers_catalog.dart';
 import '../../application/use_cases/load_summary_preference_use_case.dart';
 import '../../application/use_cases/load_workspace_settings_use_case.dart';
 import '../../application/use_cases/save_summary_preference_use_case.dart';
 import '../../application/use_cases/update_digest_preference_use_case.dart';
 import '../../application/use_cases/update_telemetry_consent_use_case.dart';
 import '../../infrastructure/api/workspace_settings_api_dto.dart';
+import '../../infrastructure/api_clients/ai_providers_api_client.dart';
 import '../../infrastructure/api_clients/generated_summary_preference_api_client.dart';
 import '../../infrastructure/api_clients/generated_workspace_settings_api_client.dart';
 import '../../infrastructure/api_clients/in_memory_summary_preference_api_client.dart';
@@ -52,6 +54,13 @@ final class SettingsFeatureModule extends Module {
 
   @override
   void binds(Binder i) {
+    final runtime = generatedApiRuntime;
+    if (runtime != null) {
+      i.registerLazySingleton<AiProvidersCatalog>(
+        () => GeneratedAiProvidersApiClient.fromRuntime(runtime),
+      );
+    }
+    i.registerLazySingleton<SettingsFeatureModule>(() => this);
     i.registerLazySingleton<WorkspaceSettingsApiClient>(_createApiClient);
     i.registerLazySingleton<SummaryPreferenceApiClient>(
       _createSummaryPreferenceApiClient,

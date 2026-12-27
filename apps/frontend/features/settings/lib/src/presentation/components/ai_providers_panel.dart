@@ -1,0 +1,189 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:social_monitor_design_system/social_monitor_design_system.dart';
+
+import '../../application/contracts/ai_providers_catalog.dart';
+import 'summary_preference_form_controls.dart';
+
+/// In-app panel for configuring the self-hosted AI scoring provider key.
+class AiProvidersPanel extends StatefulWidget {
+  const AiProvidersPanel({super.key, required this.client});
+
+  final AiProvidersCatalog client;
+
+  @override
+  State<AiProvidersPanel> createState() => _AiProvidersPanelState();
+}
+
+class _AiProvidersPanelState extends State<AiProvidersPanel> {
+  static const _providers = <String, String>{
+    'openrouter-systemone': 'OpenRouter (SystemOne/Jev)',
+    'openai-decisions': 'OpenAI (Decisions)',
+  };
+
+  final _keyController = TextEditingController();
+  bool _loading = true;
+  bool _saving = false;
+  bool _enabled = false;
+  bool _configured = false;
+  String _provider = 'openrouter-systemone';
+  String? _message;
+  bool _isError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _keyController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final status = await widget.client.loadStatus();
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _enabled = status.enabled;
+        _configured = status.configured;
+        if (_providers.containsKey(status.provider)) {
+          _provider = status.provider;
+        }
+        _message = status.message;
+        _isError = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _enabled = false;
+        _message = 'Could not reach AI provider settings endpoint.';
+        _isError = true;
+      });
+    }
+  }
+
+  Future<void> _save() async {
+    final apiKey = _keyController.text.trim();
+    if (apiKey.length < 8 || apiKey.contains(RegExp(r'\s'))) {
+      setState(() {
+        _message = 'API key must be 8-512 characters without whitespace.';
+        _isError = true;
+      });
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _message = null;
+      _isError = false;
+    });
+    try {
+      final status = await widget.client.saveKey(
+        provider: _provider,
+        apiKey: apiKey,
+      );
+      if (!mounted) return;
+      _keyController.clear();
+      setState(() {
+        _saving = false;
+        _configured = status.configured;
+        _message = status.message ?? 'Saved. Restart Social Monitor to apply.';
+        _isError = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _message = 'Failed to save API key. Check format and server logs.';
+        _isError = true;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final statusLabel = _loading
+        ? 'Loading'
+        : _saving
+        ? 'Saving'
+        : _configured
+        ? 'Configured'
+        : 'Not set';
+
+    return SummaryPreferencePanelShell(
+      title: 'AI providers',
+      statusLabel: statusLabel,
+      child: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Configure the API key used for scoring posts in self-hosted mode. Keys are stored only on disk in .social-monitor/scoring.env and are never sent back to the browser.',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                SegmentedButton<String>(
+                  key: const ValueKey('settings-ai-provider-selector'),
+                  segments: _providers.entries
+                      .map(
+                        (e) => ButtonSegment<String>(
+                          value: e.key,
+                          label: Text(e.value),
+                        ),
+                      )
+                      .toList(),
+                  selected: {_provider},
+                  onSelectionChanged: _enabled && !_saving
+                      ? (selection) {
+                          setState(() => _provider = selection.first);
+                        }
+                      : null,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  key: const ValueKey('settings-ai-provider-key-field'),
+                  controller: _keyController,
+                  enabled: _enabled && !_saving,
+                  obscureText: true,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(
+                    labelText: 'API key',
+                    hintText: _configured
+                        ? 'Enter a new key to replace the saved one'
+                        : 'Paste your provider API key',
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                if (_message != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  AppInlineProblem(
+                    title: _isError ? 'AI provider error' : 'AI provider status',
+                    message: _message!,
+                    tone: _isError
+                        ? AppProblemTone.warning
+                        : AppProblemTone.neutral,
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                FilledButton.icon(
+                  key: const ValueKey('settings-ai-provider-save-button'),
+                  onPressed: _enabled && !_saving
+                      ? () => unawaited(_save())
+                      : null,
+                  icon: const Icon(Icons.key_outlined),
+                  label: Text(_saving ? 'Saving...' : 'Save API key'),
+                ),
+              ],
+            ),
+    );
+  }
+}
