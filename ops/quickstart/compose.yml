@@ -130,6 +130,9 @@ services:
       <<: *pool
       SERVICE: intelligence
       POSTGRES_RUNTIME_PROCESS: intelligence-worker
+      AI_PROVIDERS_ENV_FILE: /run/selfhost-scoring/scoring.env
+    volumes:
+      - ${SELFHOST_STATE_DIR}/scoring.env:/run/selfhost-scoring/scoring.env:ro
 
   event-relay:
     <<: *backend

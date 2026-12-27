@@ -29,12 +29,16 @@ final class GeneratedAiProvidersApiClient implements AiProvidersCatalog {
   @override
   Future<AiProvidersStatus> saveKey({
     required String provider,
-    required String apiKey,
+    required String model,
+    required String baseUrl,
+    String? apiKey,
   }) async {
     return AiProvidersStatus.fromMap(
       await _runtime.putJsonMap(_endpoint, {
         'provider': provider,
-        'apiKey': apiKey,
+        'model': model,
+        'baseUrl': baseUrl,
+        if (apiKey != null && apiKey.isNotEmpty) 'apiKey': apiKey,
       }),
     );
   }
