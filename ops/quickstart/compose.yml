@@ -165,8 +165,12 @@ services:
     env_file:
       - path: ${SELFHOST_STATE_DIR}/owner.env
         format: raw
+    environment:
+      SELFHOST_ALLOWED_HOST_REGEX: ${SELFHOST_ALLOWED_HOST_REGEX:-localhost|127\.0\.0\.1}
+    volumes:
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
     ports:
-      - "127.0.0.1:${SELFHOST_PORT:-8080}:80"
+      - "${SELFHOST_BIND_ADDR:-127.0.0.1}:${SELFHOST_PORT:-8080}:80"
     depends_on:
       api:
         condition: service_healthy

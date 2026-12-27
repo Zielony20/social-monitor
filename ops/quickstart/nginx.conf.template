@@ -4,7 +4,7 @@ map $http_upgrade $selfhost_connection {
 }
 map $http_host $selfhost_host_allowed {
   default 0;
-  ~*^(localhost|127\.0\.0\.1)(:[0-9]+)?$ 1;
+  ~*^(${SELFHOST_ALLOWED_HOST_REGEX})(:[0-9]+)?$ 1;
 }
 
 # Compiler entrypoints are only immutable when the loader supplies its exact
