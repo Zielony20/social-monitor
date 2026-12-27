@@ -4,6 +4,7 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Post,
   Put,
 } from '@nestjs/common';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,6 +24,14 @@ export interface AiProvidersStatusResponse {
   baseUrl: string;
   configured: boolean;
   message?: string;
+}
+
+export interface AiProvidersTestResponse {
+  ok: boolean;
+  provider: AiScoringProviderId;
+  model: string;
+  latencyMs: number;
+  message: string;
 }
 
 interface UpdateAiProvidersBody {
@@ -157,5 +166,124 @@ export class AiProvidersController {
       configured: true,
       message: `Saved (${provider} / ${model}). Applied live without restarting containers.`,
     };
+  }
+
+  @Post('test')
+  async test(@Body() body?: UpdateAiProvidersBody): Promise<AiProvidersTestResponse> {
+    const envFile = process.env.AI_PROVIDERS_ENV_FILE?.trim();
+    if (!envFile) {
+      throw new ForbiddenException(
+        'AI provider testing is only enabled in local self-hosted mode.',
+      );
+    }
+    const existing = existsSync(envFile) ? parseEnv(readFileSync(envFile, 'utf8')) : {};
+    const status = readAiProvidersStatus(envFile);
+    const provider: AiScoringProviderId = isProviderId(body?.provider) ? body.provider : status.provider;
+    const keyName = provider === 'openai-decisions' ? 'OPENAI_API_KEY' : 'OPENROUTER_API_KEY';
+    const rawKey = typeof body?.apiKey === 'string' ? body.apiKey.trim() : '';
+    const apiKey = rawKey || existing[keyName] || '';
+    const model =
+      provider === 'openrouter-chat'
+        ? (typeof body?.model === 'string' && body.model.trim()) || status.model
+        : provider === 'openai-decisions'
+          ? 'gpt-6-luna'
+          : 'typesafe/jev-1.13';
+    const baseUrl =
+      (typeof body?.baseUrl === 'string' && body.baseUrl.trim()) || status.baseUrl;
+
+    if (!apiKey) {
+      return { ok: false, provider, model, latencyMs: 0, message: 'No API key configured.' };
+    }
+    if (!/^https?:\/\/\S{3,300}$/.test(baseUrl)) {
+      return { ok: false, provider, model, latencyMs: 0, message: 'Invalid base URL.' };
+    }
+
+    const started = Date.now();
+    try {
+      const response =
+        provider === 'openrouter-chat'
+          ? await fetch(baseUrl, {
+              method: 'POST',
+              signal: AbortSignal.timeout(20_000),
+              headers: {
+                Authorization: `Bearer ${apiKey}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                model,
+                max_tokens: 16,
+                temperature: 0,
+                messages: [{ role: 'user', content: 'Reply with OK.' }],
+              }),
+            })
+          : await fetch(
+              provider === 'openai-decisions'
+                ? 'https://api.openai.com/v1/models'
+                : 'https://openrouter.ai/api/v1/models',
+              {
+                method: 'GET',
+                signal: AbortSignal.timeout(15_000),
+                headers: { Authorization: `Bearer ${apiKey}` },
+              },
+            );
+      const latencyMs = Date.now() - started;
+      const text = await response.text();
+      if (!response.ok) {
+        let detail = `HTTP ${response.status}`;
+        try {
+          const parsed = JSON.parse(text) as { error?: { message?: string } | string; message?: string };
+          const errMsg =
+            typeof parsed.error === 'string'
+              ? parsed.error
+              : parsed.error?.message || parsed.message;
+          if (errMsg) detail = `${detail}: ${errMsg.slice(0, 180)}`;
+        } catch {
+          if (text.trim()) detail = `${detail}: ${text.trim().slice(0, 120)}`;
+        }
+        return {
+          ok: false,
+          provider,
+          model,
+          latencyMs,
+          message: `Test failed (${detail}).`,
+        };
+      }
+      if (provider === 'openrouter-chat') {
+        let reply = '';
+        try {
+          const parsed = JSON.parse(text) as {
+            choices?: Array<{ message?: { content?: string; reasoning?: string } }>;
+          };
+          const msg = parsed.choices?.[0]?.message;
+          reply = (msg?.content || msg?.reasoning || '').trim().slice(0, 60);
+        } catch {
+          reply = '';
+        }
+        return {
+          ok: true,
+          provider,
+          model,
+          latencyMs,
+          message: `OK (${latencyMs} ms)${reply ? ` — "${reply}"` : ''}.`,
+        };
+      }
+      return {
+        ok: true,
+        provider,
+        model,
+        latencyMs,
+        message: `Auth OK (${latencyMs} ms).`,
+      };
+    } catch (error) {
+      const latencyMs = Date.now() - started;
+      const reason = error instanceof Error ? error.message.slice(0, 140) : 'request failed';
+      return {
+        ok: false,
+        provider,
+        model,
+        latencyMs,
+        message: `Connection failed (${latencyMs} ms): ${reason}`,
+      };
+    }
   }
 }

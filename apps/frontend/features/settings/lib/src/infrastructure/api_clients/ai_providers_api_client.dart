@@ -42,4 +42,21 @@ final class GeneratedAiProvidersApiClient implements AiProvidersCatalog {
       }),
     );
   }
+
+  @override
+  Future<AiProviderTestResult> testProvider({
+    required String provider,
+    required String model,
+    required String baseUrl,
+    String? apiKey,
+  }) async {
+    return AiProviderTestResult.fromMap(
+      await _runtime.postJsonMap('$_endpoint/test', {
+        'provider': provider,
+        'model': model,
+        'baseUrl': baseUrl,
+        if (apiKey != null && apiKey.isNotEmpty) 'apiKey': apiKey,
+      }),
+    );
+  }
 }

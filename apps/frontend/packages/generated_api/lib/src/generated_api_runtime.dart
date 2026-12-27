@@ -53,6 +53,14 @@ final class GeneratedApiRuntime {
     return response.data ?? const <String, Object?>{};
   }
 
+  Future<Map<String, Object?>> postJsonMap(
+    String path,
+    Map<String, Object?> body,
+  ) async {
+    final response = await _dio.post<Map<String, Object?>>(path, data: body);
+    return response.data ?? const <String, Object?>{};
+  }
+
   void close({bool force = false}) {
     _dio.close(force: force);
   }

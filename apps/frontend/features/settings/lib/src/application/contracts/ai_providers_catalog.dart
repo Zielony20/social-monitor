@@ -36,9 +36,37 @@ class AiProvidersStatus {
   }
 }
 
+class AiProviderTestResult {
+  const AiProviderTestResult({
+    required this.ok,
+    required this.latencyMs,
+    required this.message,
+  });
+
+  final bool ok;
+  final int latencyMs;
+  final String message;
+
+  static AiProviderTestResult fromMap(Map<String, Object?> data) {
+    final latency = data['latencyMs'];
+    final message = data['message'];
+    return AiProviderTestResult(
+      ok: data['ok'] == true,
+      latencyMs: latency is num ? latency.toInt() : 0,
+      message: message is String ? message : 'Unknown result.',
+    );
+  }
+}
+
 abstract interface class AiProvidersCatalog {
   Future<AiProvidersStatus> loadStatus();
   Future<AiProvidersStatus> saveKey({
+    required String provider,
+    required String model,
+    required String baseUrl,
+    String? apiKey,
+  });
+  Future<AiProviderTestResult> testProvider({
     required String provider,
     required String model,
     required String baseUrl,

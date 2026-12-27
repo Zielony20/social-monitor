@@ -32,6 +32,7 @@ class _AiProvidersPanelState extends State<AiProvidersPanel> {
   );
   bool _loading = true;
   bool _saving = false;
+  bool _testing = false;
   bool _enabled = false;
   bool _configured = false;
   String _provider = 'openrouter-chat';
@@ -116,6 +117,36 @@ class _AiProvidersPanelState extends State<AiProvidersPanel> {
       setState(() {
         _saving = false;
         _message = 'Failed to save provider settings. Check values and logs.';
+        _isError = true;
+      });
+    }
+  }
+
+  Future<void> _test() async {
+    final apiKey = _keyController.text.trim();
+    setState(() {
+      _testing = true;
+      _message = null;
+      _isError = false;
+    });
+    try {
+      final result = await widget.client.testProvider(
+        provider: _provider,
+        model: _modelController.text.trim(),
+        baseUrl: _baseUrlController.text.trim(),
+        apiKey: apiKey.isEmpty ? null : apiKey,
+      );
+      if (!mounted) return;
+      setState(() {
+        _testing = false;
+        _message = result.message;
+        _isError = !result.ok;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _testing = false;
+        _message = 'Test request failed. Check network and backend logs.';
         _isError = true;
       });
     }
@@ -217,13 +248,27 @@ class _AiProvidersPanelState extends State<AiProvidersPanel> {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.md),
-                FilledButton.icon(
-                  key: const ValueKey('settings-ai-provider-save-button'),
-                  onPressed: _enabled && !_saving
-                      ? () => unawaited(_save())
-                      : null,
-                  icon: const Icon(Icons.key_outlined),
-                  label: Text(_saving ? 'Saving...' : 'Save provider'),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    FilledButton.icon(
+                      key: const ValueKey('settings-ai-provider-save-button'),
+                      onPressed: _enabled && !_saving && !_testing
+                          ? () => unawaited(_save())
+                          : null,
+                      icon: const Icon(Icons.key_outlined),
+                      label: Text(_saving ? 'Saving...' : 'Save provider'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey('settings-ai-provider-test-button'),
+                      onPressed: _enabled && !_saving && !_testing
+                          ? () => unawaited(_test())
+                          : null,
+                      icon: const Icon(Icons.play_arrow_outlined),
+                      label: Text(_testing ? 'Testing...' : 'Test provider'),
+                    ),
+                  ],
                 ),
               ],
             ),
