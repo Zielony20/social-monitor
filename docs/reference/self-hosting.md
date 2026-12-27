@@ -188,12 +188,3 @@ SELFHOST_FRONTEND_IMAGE=social-monitor-web:TEST-quickstart \
   --openrouter-key-file /absolute/private/openrouter-key \
   --state-dir /absolute/TEST-social-monitor-state --port 38417
 ```
-
-## Optional: enter the AI key in the browser
-
-```sh
-node ops/quickstart/providers-ui.mjs   # then open http://localhost:8091/providers
-```
-
-The page (localhost only) saves the scoring key (OpenRouter or OpenAI) to `.social-monitor/`
-with mode 0600 and re-runs `./start.sh --ai codex`. A Codex login (`~/.codex/auth.json`) is still required for summaries.
